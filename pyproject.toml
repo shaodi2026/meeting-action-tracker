@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "meeting-action-tracker"
+version = "1.0.0"
+description = "Turn meeting minutes into tracked, escalated action items and weekly reports. Zero dependencies."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [{ name = "meeting-action-tracker contributors" }]
+keywords = ["meeting-notes", "action-items", "task-tracking", "automation", "productivity"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Office/Business :: Scheduling",
+]
+
+[project.scripts]
+meeting-action-tracker = "meeting_action_tracker.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

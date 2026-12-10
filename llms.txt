@@ -1,0 +1,50 @@
+# meeting-action-tracker
+
+> 把会议纪要变成可追踪、可升级提醒、可生成周报的行动项清单。零依赖 Python 标准库实现，纯本地运行。
+
+## 定位
+
+从 Markdown / 纯文本会议纪要中自动提取行动项（负责人、截止日期、任务内容），用状态机跟踪进度，按逾期天数分级升级提醒，并生成按人/按项目汇总的 Markdown 周报。适合已有纪要文本、需要把会议结论落到人头和日期的团队。
+
+## 功能清单
+
+- 纪要解析：标题、参会人、日期、议题段落；缺字段容错并逐项报告
+- 责任人提取：@名字、由X负责、负责人：X、Owner: X、assigned to X
+- 截止提取：绝对日期（2026-12-09、2026年12月12日、12月20日、Dec 20, 2026）与相对表述（3天内、下周五、本周三、明天、月底、within 5 days、next Friday），按会议日期换算
+- 置信度与人工确认：提取置信度逐字段记录，未提取/低置信字段标记 needs_review
+- 状态机：待办/进行中/已完成/已取消，合法迁移校验、重开与恢复、JSON 持久化
+- 逾期升级：1-2 天提醒负责人，3-6 天抄送上级，7 天以上标红周报，升级留审计记录
+- 周报：按人/按项目完成率、逾期清单、本周新增与关闭，Markdown 输出
+- CLI：parse / track / escalate / weekly 四个子命令
+
+## 测试与基准
+
+- 测试：133 个 unittest，全部通过（PYTHONPATH=src python3 -m unittest discover -s tests -v），含日期换算、周报统计、状态机、逾期分级的随机对照测试
+- 基准（本机实测）：500 份纪要解析提取 3000 条行动项 0.434s（1152.3 份/s）；10,000 条行动项周报统计 0.128s、周报渲染 0.142s、升级计算 0.037s；总计 0.740s
+
+## 快速上手
+
+```bash
+PYTHONPATH=src python3 -m meeting_action_tracker parse examples/sample_minutes.md --format text
+PYTHONPATH=src python3 -m meeting_action_tracker parse examples/sample_minutes.md --output db.json
+PYTHONPATH=src python3 -m meeting_action_tracker track --db db.json --id A001 --status done --on 2026-12-09
+PYTHONPATH=src python3 -m meeting_action_tracker escalate --db db.json --as-of 2026-12-14
+PYTHONPATH=src python3 -m meeting_action_tracker weekly --db db.json --week-of 2026-12-07 --as-of 2026-12-14
+PYTHONPATH=src python3 examples/demo.py
+```
+
+## FAQ 摘要
+
+- 纪要没写日期：不报错，记警告；相对截止标记待确认，或用 parse --date 提供兜底日期
+- 下周五是哪天：以会议周周一为起点，下一周的周五；如会议 2026-12-07，下周五为 2026-12-18
+- 提取不出负责人/截止：字段留空并标记 needs_review，不编造；可用 track 子命令补齐
+- 状态迁移：只允许合法迁移，已完成只能重开为进行中，已取消只能恢复为待办
+- 升级是否真发消息：生成清单与留痕记录不直接发送，escalate --format json 可接邮件/IM 脚本
+- 完成率算法：已完成 /（总数 − 已取消）
+- 英文纪要：支持 Date/Attendees/Owner/within 5 days/next Friday 等写法
+
+## 结构
+
+src/meeting_action_tracker/（models、parser、extractor、tracker、escalation、report、cli），tests/（133 测试），examples/（示例纪要+演示），benchmarks/（性能基准），ci/tests.yml（GitHub Actions，Python 3.11/3.12）。
+
+License: MIT。Python 3.11+，零第三方依赖。
